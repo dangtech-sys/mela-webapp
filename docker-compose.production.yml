@@ -1,0 +1,49 @@
+version: "3.9"
+networks: { edge: {}, private: {} }
+services:
+  proxy:
+    image: caddy:2
+    container_name: proxy
+    ports: ["80:80","443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./_site:/srv/site:ro
+    networks: [ edge, private ]
+    depends_on: [ api ]
+
+  api:
+    build: ./backend
+    container_name: lawfirm_api
+    environment:
+      - NODE_ENV=production
+      - PGHOST=db
+      - PGPORT=5432
+      - PGDATABASE=lawfirm
+      - PGUSER=law
+      - PGPASSWORD=${PGPASSWORD}
+      - CORS_ORIGIN=${SITE_URL}
+      - PORT=8002
+      - JWT_SECRET=${JWT_SECRET}
+      - ADMIN_USER=${ADMIN_USER}
+      - ADMIN_PASS=${ADMIN_PASS}
+      - SENDGRID_API_KEY=${SENDGRID_API_KEY}
+      - SMTP_HOST=${SMTP_HOST}
+      - SMTP_PORT=${SMTP_PORT}
+      - SMTP_USER=${SMTP_USER}
+      - SMTP_PASS=${SMTP_PASS}
+      - NOTIFY_FROM=${NOTIFY_FROM}
+      - NOTIFY_TO=${NOTIFY_TO}
+    expose: [ "8002" ]
+    networks: [ private ]
+
+  db:
+    image: postgres:15
+    container_name: lawfirm_db_prod
+    environment:
+      POSTGRES_DB: lawfirm
+      POSTGRES_USER: law
+      POSTGRES_PASSWORD: ${PGPASSWORD}
+    volumes: [ "db_data:/var/lib/postgresql/data" ]
+    networks: [ private ]
+
+volumes: { db_data: {} }

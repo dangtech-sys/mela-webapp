@@ -1,0 +1,15 @@
+title: "Law Firm"
+description: "Hybrid static site with Angular + API"
+baseurl: ""
+url: "http://localhost:4000"
+markdown: kramdown
+theme: minima
+exclude:
+  - angular-app/
+  - backend/
+  - node_modules/
+  - vendor/
+  - README.md
+defaults:
+  - scope: { path: "" }
+    values: { layout: default }

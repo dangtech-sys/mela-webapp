@@ -1,0 +1,56 @@
+version: "3.9"
+services:
+  db:
+    image: postgres:15
+    container_name: lawfirm_db
+    environment:
+      POSTGRES_DB: lawfirm
+      POSTGRES_USER: law
+      POSTGRES_PASSWORD: lawpass
+    ports: ["5432:5432"]
+    volumes: [ "db_data:/var/lib/postgresql/data" ]
+
+  backend:
+    build: ./backend
+    container_name: lawfirm_backend
+    environment:
+      - PORT=8002
+      - PGHOST=db
+      - PGPORT=5432
+      - PGDATABASE=lawfirm
+      - PGUSER=law
+      - PGPASSWORD=lawpass
+      - CORS_ORIGIN=http://localhost:4000
+      - JWT_SECRET=dev-secret
+      - ADMIN_USER=admin
+      - ADMIN_PASS=admin123
+    ports: [ "8002:8002" ]
+    depends_on: [ db ]
+
+  angular-builder:
+    image: node:20
+    container_name: lawfirm_angular_builder
+    working_dir: /workspace/angular-app
+    command: bash -lc "npm ci && npm run build"
+    volumes: [ ".:/workspace" ]
+    environment: [ "CI=true" ]
+
+  angular-builder-watch:
+    image: node:20
+    container_name: lawfirm_angular_watch
+    working_dir: /workspace/angular-app
+    command: bash -lc "npm ci && npm run watch"
+    volumes: [ ".:/workspace" ]
+    environment: [ "CI=true" ]
+
+  jekyll:
+    build:
+      context: .
+      dockerfile: Dockerfile.jekyll
+    container_name: lawfirm_jekyll
+    ports: [ "4000:4000" ]
+    volumes: [ ".:/srv/jekyll" ]
+    depends_on: [ backend, angular-builder ]
+
+volumes:
+  db_data:

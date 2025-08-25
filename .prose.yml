@@ -1,0 +1,19 @@
+rooturl: "content"
+media: "uploads"
+siteurl: "http://localhost:4000"
+ignore:
+  - node_modules
+  - vendor
+  - README.md
+  - _layouts
+  - _includes
+  - angular-app
+  - backend
+metadata:
+  content/index.md:
+    - name: title
+      field: { element: text, label: Homepage Title }
+    - name: subtitle
+      field: { element: text, label: Homepage Subtitle }
+    - name: cta_text
+      field: { element: text, label: Call To Action Text }

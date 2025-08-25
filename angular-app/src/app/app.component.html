@@ -1,0 +1,54 @@
+<section style="border:1px solid #ddd; padding:16px; border-radius:8px;">
+  <h2>Request a Consultation</h2>
+  <form id="appt-form">
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+      <input name="name" placeholder="Your Name" required />
+      <input name="email" placeholder="Email" type="email" required />
+      <input name="phone" placeholder="Phone" />
+      <input name="datetime" placeholder="Preferred Date/Time (YYYY-MM-DD HH:MM)" required />
+    </div>
+    <textarea name="message" placeholder="Brief description..." style="margin-top:12px; width:100%; height:90px;"></textarea>
+    <div style="margin-top:12px; display:flex; gap:8px;">
+      <button type="submit">Save</button>
+    </div>
+  </form>
+  <div id="appt-status" style="margin-top:12px;"></div>
+  <hr style="margin:16px 0" />
+  <h3>Recent Requests</h3>
+  <ul id="appt-list" style="list-style:none; padding-left:0;"></ul>
+</section>
+<script>
+  const API = 'http://localhost:8002/api/appointments';
+  let editingId = null;
+  function setStatus(m){ document.querySelector('#appt-status').textContent=m||''; }
+  async function submit(e){
+    e.preventDefault();
+    const form = e.target;
+    const data = Object.fromEntries(new FormData(form).entries());
+    const method = editingId ? 'PUT' : 'POST';
+    const url = editingId ? (API + '/' + editingId) : API;
+    try{
+      const res = await fetch(url, { method, headers:{'Content-Type':'application/json'}, body: JSON.stringify(data) });
+      if(!res.ok) throw new Error(await res.text());
+      setStatus(editingId?('Updated #'+editingId):'Request submitted.');
+      form.reset(); editingId=null; load();
+    }catch(e){ setStatus('Error: '+e.message); }
+  }
+  async function load(){
+    const res = await fetch(API);
+    const list = await res.json();
+    const ul = document.querySelector('#appt-list');
+    ul.innerHTML='';
+    list.forEach(a=>{
+      const li=document.createElement('li'); li.style.marginBottom='8px';
+      li.innerHTML = `<strong>#${a.id}</strong> ${a.name} - ${a.email} - ${a.datetime}
+        <button data-edit="${a.id}">Edit</button>
+        <button data-del="${a.id}">Delete</button>`;
+      ul.appendChild(li);
+      li.querySelector('[data-edit]').addEventListener('click',()=>{ editingId=a.id; const f=document.querySelector('#appt-form'); f.name.value=a.name; f.email.value=a.email; f.phone.value=a.phone||''; f.datetime.value=a.datetime; f.message.value=a.message||''; setStatus('Editing #'+a.id); });
+      li.querySelector('[data-del]').addEventListener('click',async()=>{ if(!confirm('Delete #'+a.id+'?'))return; const r=await fetch(API+'/'+a.id,{method:'DELETE'}); if(r.status===204){ setStatus('Deleted #'+a.id); load(); } else setStatus('Delete failed'); });
+    });
+  }
+  document.querySelector('#appt-form')?.addEventListener('submit', submit);
+  load();
+</script>

@@ -1,0 +1,5 @@
+FROM ruby:3.2
+WORKDIR /srv/jekyll
+RUN gem install bundler jekyll
+EXPOSE 4000
+CMD bash -lc "bundle config set path 'vendor/bundle' && bundle install && while [ ! -f /srv/jekyll/assets/angular/main.js ]; do echo 'Waiting for Angular bundle...'; sleep 2; done; bundle exec jekyll serve --host 0.0.0.0 --port 4000 --livereload"
